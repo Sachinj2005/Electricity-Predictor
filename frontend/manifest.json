@@ -1,0 +1,17 @@
+{
+  "name": "Smart Home Energy Optimizer",
+  "short_name": "EnergyOpt",
+  "description": "AI-powered Smart Home Energy Consumption Optimizer.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjM2I4MmY2IiBkPSJNMjQwLjgxIDE2LjI4Yy0yMy45OS0xNS4xOC01NS40Mi0yLjQxLTYxLjA1IDI0LjI0TDEyMi42NCAyOTUuMjRjLTQuOTcgMjMuMzggMTEuMjEgNDQuNzYgMzUuMzYgNDQuNzZoMTE3LjZMMTQ4LjUgNDk1LjcyYy0yMy45OSAxNS4xOCA1NS40MiAyLjQxIDYxLjA1LTI0LjI0bDU3LjEyLTI1NC43MmM0Ljk3LTIzLjM4LTExLjIxLTQ0Ljc2LTM1LjM2LTQ0Ljc2SDE0LjRsMTI3LjItMTU1Ljcyem0wIDB6Ii8+PC9zdmc+",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

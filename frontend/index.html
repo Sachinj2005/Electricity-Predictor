@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Energy Optimizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js');
+            });
+        }
+    </script>
+</head>
+<body data-theme="light">
+    <!-- Login Screen -->
+    <div id="login-screen" class="auth-container active">
+        <div class="card login-card text-center">
+            <div class="logo-icon mx-auto mb-sm"><i class="fa-solid fa-bolt"></i></div>
+            <h2 class="font-semibold text-xl mb-xs">Energy Optimizer</h2>
+            <p class="text-muted text-sm mb-lg">Sign in to your premium dashboard</p>
+            <div id="auth-error" class="text-danger text-sm mb-md hidden" style="display: none; background: rgba(239, 68, 68, 0.1); padding: 0.5rem; border-radius: 8px;"></div>
+            <form id="auth-form">
+                <div class="form-group text-left">
+                    <label>Username</label>
+                    <input type="text" id="auth-username" required placeholder="Choose a username" class="input-control">
+                </div>
+                <div class="form-group text-left">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" required placeholder="Enter password" class="input-control">
+                </div>
+                <button type="submit" id="auth-submit-btn" class="btn btn-primary w-full mt-sm">Sign In</button>
+            </form>
+            <p class="text-sm text-muted mt-md">
+                <span id="auth-toggle-text">Don't have an account?</span> 
+                <a href="#" id="auth-toggle-link" class="text-accent font-medium" style="text-decoration:none;">Create Account</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Main App Layout -->
+    <div id="app-layout" class="app-layout" style="display: none;">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-bolt text-accent text-xl"></i>
+                <span class="font-bold text-lg tracking-wider">OPTIMIZER</span>
+            </div>
+            
+            <div class="sidebar-menu">
+                <div class="menu-group">
+                    <span class="menu-label">Overview</span>
+                    <button class="nav-link active" data-target="view-dashboard" data-title="Dashboard Overview"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+                    <button class="nav-link" data-target="view-data-entry" data-title="Data Entry"><i class="fa-solid fa-pen-to-square"></i> Data Entry</button>
+                    <button class="nav-link" data-target="view-historical" data-title="Historical Data"><i class="fa-solid fa-table-list"></i> History</button>
+                </div>
+                
+                <div class="menu-group">
+                    <span class="menu-label">Analytics</span>
+                    <button class="nav-link" data-target="view-prediction" data-title="Consumption Prediction"><i class="fa-solid fa-arrow-trend-up"></i> Prediction</button>
+                    <button class="nav-link" data-target="view-anomaly" data-title="Anomaly Detection"><i class="fa-solid fa-triangle-exclamation"></i> Anomalies</button>
+                    <button class="nav-link" data-target="view-pattern" data-title="Pattern Analysis"><i class="fa-solid fa-shapes"></i> Patterns</button>
+                    <button class="nav-link" data-target="view-detailed" data-title="Detailed Analysis"><i class="fa-solid fa-chart-simple"></i> Detailed Analysis</button>
+                    <button class="nav-link" data-target="view-simulate" data-title="What-If Simulation"><i class="fa-solid fa-flask"></i> Simulator</button>
+                </div>
+                
+                <div class="menu-group">
+                    <span class="menu-label">Insights</span>
+                    <button class="nav-link" data-target="view-insights" data-title="Insights & Suggestions"><i class="fa-regular fa-lightbulb"></i> Suggestions</button>
+                    <button class="nav-link" data-target="view-optimization" data-title="Optimization Summary"><i class="fa-solid fa-leaf"></i> Optimization</button>
+                </div>
+                
+                <div class="menu-group">
+                    <span class="menu-label">Renewables</span>
+                    <button class="nav-link" data-target="view-solar"><i class="fa-solid fa-solar-panel"></i> Virtual Solar & Battery</button>
+                </div>
+                
+                <div class="menu-group">
+                    <span class="menu-label">System</span>
+                    <button class="nav-link" data-target="view-notifications" data-title="Notifications & Alerts"><i class="fa-regular fa-bell"></i> Notifications</button>
+                    <button class="nav-link" data-target="view-settings" data-title="Settings & Data"><i class="fa-solid fa-gear"></i> Settings</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="main-content-wrapper">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h2 id="current-page-title" class="text-lg font-semibold">Dashboard Overview</h2>
+                </div>
+                <div class="header-right">
+                    <button id="theme-toggle" class="btn-icon" title="Toggle Theme"><i class="fa-solid fa-moon"></i></button>
+                    <div class="user-profile">
+                        <div class="avatar"><i class="fa-solid fa-user text-xs"></i></div>
+                        <span id="display-name" class="text-sm font-medium">User</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main-container">
+                <!-- 2. Dashboard Overview -->
+                <section id="view-dashboard" class="view active">
+                    <div class="flex justify-between items-center mb-lg flex-wrap gap-md">
+                        <p class="text-muted">Welcome back. Here's what's happening with your energy today.</p>
+                        <div id="risk-indicator" class="badge px-lg py-sm font-bold shadow-sm" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-shield-halved mr-xs"></i> <span id="risk-text">Loading Risk...</span>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;" class="mb-lg">
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-blue-100 text-accent"><i class="fa-solid fa-plug"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Current Usage</span>
+                                <span class="stat-value" id="dash-current">-- kWh</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-yellow-100 text-warning"><i class="fa-solid fa-temperature-half"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Local Temp</span>
+                                <span class="stat-value" id="dash-temp">-- °F</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-icon bg-purple-100 text-purple-600"><i class="fa-solid fa-chart-line"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Predicted (24h)</span>
+                                <span class="stat-value" id="dash-predicted">-- kWh</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card border-danger-subtle bg-danger-subtle" id="dash-alert-card">
+                            <div class="stat-icon bg-red-100 text-danger"><i class="fa-solid fa-bell"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Alert Status</span>
+                                <span class="stat-value text-danger" id="dash-alerts">-- Anomalies</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card border-success-subtle" id="dash-eco-card">
+                            <div class="stat-icon bg-green-100 text-success"><i class="fa-solid fa-leaf"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">Eco Score</span>
+                                <span class="stat-value text-success" id="dash-eco">--/100</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Goal & Budget Tracker -->
+                    <div class="card mb-lg">
+                        <div class="flex justify-between items-center mb-sm">
+                            <h3 class="font-medium"><i class="fa-solid fa-bullseye text-accent mr-xs"></i> Monthly Budget Tracker</h3>
+                            <span id="budget-status" class="font-bold text-accent">--</span>
+                        </div>
+                        <div class="progress-bar-bg" style="width: 100%; height: 8px; background: var(--panel-subtle); border-radius: 4px; overflow: hidden;">
+                            <div id="budget-fill" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.5s ease;"></div>
+                        </div>
+                        <p class="text-xs text-muted mt-xs text-right" id="budget-text">Spent: ₹0.00 / ₹0.00</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 class="mb-md font-medium">Recent Activity</h3>
+                        <div class="chart-wrapper"><canvas id="dashChart"></canvas></div>
+                    </div>
+                </section>
+
+                <!-- 3. Data Entry Screen -->
+                <section id="view-data-entry" class="view">
+                    <div class="card max-w-md mx-auto mt-lg">
+                        <p class="text-muted text-sm mb-lg text-center">Record your daily energy consumption manually.</p>
+                        <form id="entry-form">
+                            <div class="form-group">
+                                <label>Date</label>
+                                <input type="date" id="entry-date" required class="input-control">
+                            </div>
+                            <div class="form-group">
+                                <label>Units Consumed (kWh)</label>
+                                <input type="number" step="0.1" id="entry-units" required class="input-control" placeholder="0.0">
+                            </div>
+                            <div class="form-group">
+                                <label>Average Daily Temp (°F) - For ML</label>
+                                <input type="number" step="0.1" id="entry-temp" required class="input-control" value="72.0">
+                            </div>
+                            <div class="form-group">
+                                <label>Appliance Notes (Optional)</label>
+                                <input type="text" id="entry-notes" class="input-control" placeholder="e.g. AC running, washer used">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-full mt-sm">Add Data</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 4. Historical Data Screen -->
+                <section id="view-historical" class="view">
+                    <div class="card">
+                        <div class="flex justify-between items-center mb-md flex-wrap gap-sm">
+                            <div class="flex gap-sm">
+                                <div class="search-box w-full max-w-sm">
+                                    <i class="fa-solid fa-search"></i>
+                                    <input type="text" id="history-search" class="input-control" placeholder="Search records...">
+                                </div>
+                                <select id="history-filter" class="input-control w-auto">
+                                    <option value="all">All Data</option>
+                                    <option value="manual">Manual Entries</option>
+                                    <option value="weekend">Weekends</option>
+                                </select>
+                            </div>
+                            <button id="export-csv-btn" class="btn btn-outline"><i class="fa-solid fa-download mr-xs"></i> Export CSV</button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Units (kWh)</th>
+                                        <th>Type</th>
+                                        <th>Source</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. Consumption Prediction Screen -->
+                <section id="view-prediction" class="view">
+                    <div class="card">
+                        <div class="flex justify-between items-start mb-md flex-wrap gap-sm">
+                            <div>
+                                <h3 class="font-medium text-lg">AI Forecast vs Reality</h3>
+                                <p class="text-sm text-muted mt-xs">Next 24 hours predicted using Random Forest regression.</p>
+                            </div>
+                            <div class="flex gap-sm">
+                                <div class="badge bg-blue-100 text-accent"><i class="fa-solid fa-square mr-xs"></i> Actual</div>
+                                <div class="badge bg-yellow-100 text-warning"><i class="fa-solid fa-square mr-xs"></i> Predicted</div>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper h-lg"><canvas id="predictionChart"></canvas></div>
+                    </div>
+                </section>
+
+                <!-- 6. Anomaly Detection Screen -->
+                <section id="view-anomaly" class="view">
+                    <p class="text-sm text-muted mb-md">Highlighting unexpected usage spikes detected by AI models.</p>
+                    <div id="anomalies-container" class="grid-2">
+                        <!-- populated via js -->
+                    </div>
+                </section>
+
+                <!-- 7. Pattern Analysis Screen -->
+                <section id="view-pattern" class="view">
+                    <p class="text-sm text-muted mb-md">Clustering insights distinguishing behaviors (Peak vs Off-peak, Weekday vs Weekend).</p>
+                    <div class="grid-2" id="pattern-container">
+                        <!-- populated via js -->
+                    </div>
+                </section>
+
+                <!-- 8. Insights and Suggestions Screen -->
+                <section id="view-insights" class="view">
+                    <div class="grid-1 max-w-lg mx-auto" id="insights-container">
+                        <!-- populated via js -->
+                    </div>
+                </section>
+
+                <!-- 9. Energy Optimization Summary -->
+                <section id="view-optimization" class="view">
+                    <div class="card text-center py-xl max-w-lg mx-auto mt-md">
+                        <div class="icon-circle bg-green-100 text-success mx-auto mb-md"><i class="fa-solid fa-leaf text-2xl"></i></div>
+                        <h3 class="text-xl font-medium mb-sm">Estimated Monthly Savings</h3>
+                        <p class="text-4xl font-bold text-success mb-md" id="opt-savings">--</p>
+                        <p class="text-sm text-muted mb-lg px-lg">Based on implementing all AI-recommended optimizations and shifting high-usage tasks off-peak.</p>
+                        <div class="grid-2 gap-md text-left mt-lg">
+                            <div class="card bg-subtle border-none">
+                                <span class="text-xs text-muted font-medium uppercase tracking-wider">Current Cost</span>
+                                <div class="text-xl font-bold mt-xs" id="opt-current">--</div>
+                            </div>
+                            <div class="card bg-subtle border-none">
+                                <span class="text-xs text-muted font-medium uppercase tracking-wider">Target Cost</span>
+                                <div class="text-xl font-bold mt-xs text-success" id="opt-target">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 10. Detailed Analysis Screen -->
+                <section id="view-detailed" class="view">
+                    <div class="grid-3 mb-lg" id="detailed-stats">
+                        <!-- Stats breakdown -->
+                    </div>
+                    
+                    <div class="grid-2 mb-lg">
+                        <div class="card">
+                            <h3 class="font-medium mb-md"><i class="fa-solid fa-bolt text-accent mr-xs"></i> Appliance Impact Analyzer</h3>
+                            <div id="appliance-impact-list" class="flex flex-col gap-sm">
+                                <!-- populated via js -->
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3 class="font-medium mb-md">Hourly Distribution</h3>
+                            <div class="chart-wrapper"><canvas id="distributionChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- What-If Simulation Screen -->
+                <section id="view-simulate" class="view">
+                    <div class="grid-2 gap-lg">
+                        <div class="card">
+                            <h3 class="font-medium text-lg mb-xs">What-If Simulator</h3>
+                            <p class="text-sm text-muted mb-md">Simulate the financial and energy impact of changing your behavior over the next 24 hours.</p>
+                            
+                            <form id="simulate-form">
+                                <div class="form-group">
+                                    <label>Target Appliance / Area</label>
+                                    <select id="sim-target" class="input-control">
+                                        <option value="all">Overall Usage (Everything)</option>
+                                        <option value="hvac">HVAC (Cooling/Heating)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group mb-lg">
+                                    <label>Usage Reduction: <span id="sim-val" class="font-bold text-accent">20%</span></label>
+                                    <input type="range" id="sim-slider" min="0" max="100" value="20" class="w-full mt-xs" style="accent-color: var(--accent);">
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full"><i class="fa-solid fa-flask mr-xs"></i> Run ML Simulation</button>
+                            </form>
+                        </div>
+                        
+                        <div class="card bg-subtle">
+                            <h3 class="font-medium mb-md">Simulation Results</h3>
+                            <div class="grid-2 gap-sm mb-lg">
+                                <div class="card bg-subtle p-md text-center">
+                                    <p class="text-xs text-muted uppercase tracking-wider">Estimated Savings</p>
+                                    <p class="text-3xl font-bold text-success mt-xs" id="sim-savings">--</p>
+                                </div>
+                                <div class="card bg-subtle p-md text-center">
+                                    <p class="text-xs text-muted uppercase tracking-wider">New 24h Total</p>
+                                    <p class="text-2xl font-bold mt-xs" id="sim-new-total">--</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper h-lg"><canvas id="simChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 11. Notifications and Alerts Screen -->
+                <section id="view-notifications" class="view">
+                    <div class="card max-w-lg mx-auto bg-transparent border-none shadow-none p-none">
+                        <div id="notifications-container" class="flex flex-col gap-sm">
+                            <!-- populated via js -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 13. Solar & Battery Simulator -->
+                <section id="view-solar" class="view">
+                    <div class="grid-2 mb-lg">
+                        <div class="card bg-subtle">
+                            <h3 class="font-medium mb-sm text-lg"><i class="fa-solid fa-solar-panel text-accent mr-xs"></i> 5kW Solar Array</h3>
+                            <p class="text-sm text-muted mb-md">Simulated generation based on real-world daylight curves and historical consumption.</p>
+                            <div class="grid-2 gap-sm">
+                                <div class="card p-md text-center bg-panel">
+                                    <p class="text-xs text-muted uppercase">Daily Generation</p>
+                                    <p class="text-2xl font-bold text-success mt-xs" id="solar-gen">-- kWh</p>
+                                </div>
+                                <div class="card p-md text-center bg-panel">
+                                    <p class="text-xs text-muted uppercase">Grid Independence</p>
+                                    <p class="text-2xl font-bold text-accent mt-xs" id="solar-indep">--%</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card border-success-subtle">
+                            <div class="flex justify-between items-center mb-md">
+                                <h3 class="font-medium text-lg"><i class="fa-solid fa-car-battery text-success mr-xs"></i> 13.5kWh Home Battery</h3>
+                                <span class="badge bg-green-100 text-success" id="battery-status">Charging</span>
+                            </div>
+                            <div class="progress-bar-bg mb-xs" style="width: 100%; height: 24px; background: var(--panel-subtle); border-radius: 12px; overflow: hidden; position: relative;">
+                                <div id="battery-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 1s ease;"></div>
+                                <span id="battery-percent" class="text-xs font-bold" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-main);">0%</span>
+                            </div>
+                            <p class="text-xs text-muted text-right">Capacity: <span id="battery-kwh">0</span> / 13.5 kWh</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 class="font-medium mb-md">Energy Flow: Solar vs Grid</h3>
+                        <div class="chart-wrapper h-lg"><canvas id="solarChart"></canvas></div>
+                    </div>
+                </section>
+                
+                <!-- 12. Settings and Data Management Screen -->
+                <section id="view-settings" class="view">
+                    <div class="grid-2 items-start">
+                        <div class="card">
+                            <h3 class="font-medium mb-md border-b pb-sm">User Preferences</h3>
+                            <form id="settings-form">
+                                <div class="form-group">
+                                    <label>Profile Name</label>
+                                    <input type="text" id="settings-name" class="input-control">
+                                </div>
+                                <div class="form-group">
+                                    <label>Off-Peak Rate (₹/kWh)</label>
+                                    <input type="number" step="0.01" id="settings-off-peak" value="0.10" class="input-control">
+                                </div>
+                                <div class="form-group">
+                                    <label>Peak Rate (₹/kWh) <span class="text-xs text-muted">(5 PM - 9 PM)</span></label>
+                                    <input type="number" step="0.01" id="settings-peak" value="0.25" class="input-control">
+                                </div>
+                                <div class="form-group">
+                                    <label>Monthly Budget Limit (₹)</label>
+                                    <input type="number" step="1" id="settings-budget" value="100" class="input-control">
+                                </div>
+                                <button type="submit" class="btn btn-primary mt-sm">Save Changes</button>
+                            </form>
+                        </div>
+                        <div class="card border-danger bg-danger-subtle">
+                            <h3 class="font-medium text-danger mb-md border-b pb-sm border-danger-subtle">Danger Zone</h3>
+                            <p class="text-sm mb-md text-danger">Resetting your local memory will sign you out and clear manual configurations. Backend data remains intact.</p>
+                            <button id="reset-data-btn" class="btn btn-danger">Reset Local Data</button>
+                            
+                            <div class="mt-lg pt-md border-t border-danger-subtle">
+                                <button id="logout-btn" class="btn btn-outline border-danger text-danger w-full hover-danger"><i class="fa-solid fa-arrow-right-from-bracket mr-xs"></i> Sign Out</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
